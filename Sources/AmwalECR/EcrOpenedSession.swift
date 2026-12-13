@@ -34,12 +34,26 @@ public final class EcrOpenedSession {
         local?.probeReachability()
     }
 
-    public func sale(amount: Decimal, merchantReference: String = "") throws -> EcrResult {
+    /// `customFields` are printed on the receipt in the order given; see
+    /// `EcrCustomField` for the limits.
+    public func sale(
+        amount: Decimal,
+        merchantReference: String = "",
+        customFields: [EcrCustomField] = []
+    ) throws -> EcrResult {
         if let local {
-            return try local.sale(amount: amount, merchantReference: merchantReference)
+            return try local.sale(
+                amount: amount,
+                merchantReference: merchantReference,
+                customFields: customFields
+            )
         }
         if let web {
-            return web.sale(amount: amount, merchantReference: merchantReference)
+            return web.sale(
+                amount: amount,
+                merchantReference: merchantReference,
+                customFields: customFields
+            )
         }
         preconditionFailure("Session has no transport")
     }

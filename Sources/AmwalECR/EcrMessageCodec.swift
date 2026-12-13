@@ -21,9 +21,9 @@ enum EcrMessageCodec {
 
     /// Frames a message ready to write to the socket.
     static func encode(_ message: EcrMessage) throws -> Data {
-        // `sortedKeys` is not set: the terminal reads by key and the order is
-        // its own business. It is left unsorted so the bytes match what the
-        // Kotlin SDK sends, which is insertion order.
+        // `sortedKeys` is not set: the terminal reads by key, so key order is
+        // irrelevant. A Swift Dictionary keeps no insertion order, so the
+        // bytes need not match the Kotlin SDK's.
         let body = try JSONSerialization.data(withJSONObject: message.json, options: [])
 
         do {

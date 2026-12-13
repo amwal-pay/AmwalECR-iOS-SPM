@@ -21,14 +21,22 @@ public final class EcrWebServiceTerminal {
         self.api = HttpEcrWebServiceApi(config: config, logger: logger)
     }
 
-    public func sale(amount: Decimal, merchantReference: String = "") -> EcrResult {
+    /// `customFields` are printed on the receipt in the order given; see
+    /// `EcrCustomField` for the limits. Invalid fields answer
+    /// `.failed(.malformed)` and nothing is sent.
+    public func sale(
+        amount: Decimal,
+        merchantReference: String = "",
+        customFields: [EcrCustomField] = []
+    ) -> EcrResult {
         guard let ids = backendIds() else { return invalidIds() }
         do {
             let (reference, body) = try buildRequest(
                 type: .sale,
                 ids: ids,
                 merchantReference: merchantReference,
-                amountMinorUnits: amount.toMinorUnits(digits: config.minorUnitDigits)
+                amountMinorUnits: amount.toMinorUnits(digits: config.minorUnitDigits),
+                customFields: customFields
             )
             let response = api.postJson(operation: .sale, body: body)
             return EcrTerminal.result(
@@ -330,7 +338,8 @@ public final class EcrWebServiceTerminal {
         amountMinorUnits: Int64? = nil,
         stan: String = "",
         originalTransactionDate: String = "",
-        originalMerchantReference: String = ""
+        originalMerchantReference: String = "",
+        customFields: [EcrCustomField] = []
     ) throws -> (String, [String: Any]) {
         let (merchantId, terminalId) = ids
         let built = try EcrWebServiceMessage.build(
@@ -345,7 +354,8 @@ public final class EcrWebServiceTerminal {
             stan: stan,
             originalTransactionDate: originalTransactionDate,
             originalMerchantReference: originalMerchantReference,
-            merchantReference: merchantReference
+            merchantReference: merchantReference,
+            customFields: customFields
         )
         WebServiceHttpLog.operation(
             logger: logger,

@@ -22,13 +22,16 @@ struct EcrMessage {
         originalTerminalId: String,
         originalDate: String,
         originalReference: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        customFields: [EcrCustomField] = []
     ) throws -> EcrMessage {
         if let problem = config.secureHashKeyError {
             throw EcrInvalidArgument(problem)
         }
 
         let reference = try Self.merchantReference(merchantReference)
+        // Sale only: any other type never carries it, so it is not checked there.
+        let customField = type == .sale ? try EcrCustomField.wireValue(customFields) : nil
 
         var json: [String: Any] = [
             "version": protocolVersion,
@@ -54,6 +57,10 @@ struct EcrMessage {
         }
         if !type.movesMoney, !originalReference.trimmed.isEmpty {
             json["originalMerchantReference"] = try Self.merchantReference(originalReference)
+        }
+        // A top-level string, so the signature below covers it unchanged.
+        if let customField {
+            json[EcrCustomField.wireKey] = customField
         }
 
         if config.signsMessages {
