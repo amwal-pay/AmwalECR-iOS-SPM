@@ -185,7 +185,7 @@ func resultDialogDidDismiss() {
 |---|---|---|
 | Reachability | `probeReachability()` → `EcrReachability?` on the session; `isReachable()` / `probeReachability()` → `EcrReachability` on `EcrTerminal` | Wi‑Fi / USB; Web Service session returns `nil` |
 | Sign-on | `signOn(merchantReference:)` → `EcrSignOn` | Wi‑Fi or USB cable (`supportsSignOn`) |
-| Sale | `sale(amount:merchantReference:)` → `EcrResult` | amount |
+| Sale | `sale(amount:merchantReference:customFields:)` → `EcrResult` | amount; `customFields` optional (`[EcrCustomField]`, ≤10, printed on the receipt in order; Wi‑Fi, USB cable, Web Service) |
 | Void | `void(receiptNumber:originalTerminalId:merchantReference:)` → `EcrResult` | the original's receipt number |
 | Refund | `refund(amount:receiptNumber:transactionDate:originalTerminalId:merchantReference:)` → `EcrResult` | amount, receipt number, date |
 | Inquiry | `inquire(receiptNumber:transactionDate:originalTerminalId:merchantReference:)` → `EcrInquiry` | receipt number, date |

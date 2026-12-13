@@ -5,6 +5,27 @@ the addition described in
 [the release policy](https://github.com/amwal-pay/amwal-ecr-flutter/blob/main/doc/release-policy.md): any change to
 what an outcome *means* is breaking, however small the diff.
 
+## 0.4.0
+
+Custom fields on a sale. Tag `v0.4.0` to publish.
+
+### Added
+
+- **`sale` accepts optional `customFields`** (≤10 label/value pairs) sent as
+  `customField`; printed on the POS receipt. New response code 30 (format
+  error). On `EcrTerminal.sale`, `EcrOpenedSession.sale`, and
+  `EcrWebServiceTerminal.sale`, as a last parameter defaulting to `[]`, so
+  existing calls compile unchanged.
+- **`EcrCustomField`** (`label`, `value`) with `maxFields` (10),
+  `maxLabelLength` (50), and `maxValueLength` (250), counted in UTF‑16 code
+  units. Labels are trimmed, non-empty, and unique; neither label nor value may
+  contain `&`, `=`, or a control character. Invalid fields throw
+  `EcrInvalidArgument` and nothing is sent (Web Service: `.failed(.malformed)`,
+  as for an invalid reference).
+- Wire: a compact JSON object in a top-level string, keys in the order given,
+  so the existing signature covers it. Left out when the list is empty. Sale
+  only; void, refund, and every other request never carry it.
+
 ## 0.3.2
 
 Web Service production Hub. No API changes.

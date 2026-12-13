@@ -18,7 +18,9 @@ enum EcrWebServiceMessage {
         /// Set for inquiry-by-reference; ignored for stan-based inquiry.
         originalMerchantReference: String = "",
         merchantReference: String = "",
-        transactionDateTime: String = ""
+        transactionDateTime: String = "",
+        /// Sale only; ignored for every other type.
+        customFields: [EcrCustomField] = []
     ) throws -> (String, [String: Any]) {
         if type == .closeReceipt {
             return try buildCloseReceipt(
@@ -65,6 +67,10 @@ enum EcrWebServiceMessage {
         switch type {
         case .sale:
             body["amount"] = paddedAmount(amountMinorUnits)
+            // A top-level string, so the body signature covers it unchanged.
+            if let customField = try EcrCustomField.wireValue(customFields) {
+                body[EcrCustomField.wireKey] = customField
+            }
         case .void:
             body["stan"] = EcrMessage.paddedStan(stan)
             body["originalMerchantReference"] = reference

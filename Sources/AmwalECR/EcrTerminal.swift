@@ -93,8 +93,20 @@ public final class EcrTerminal {
         )
     }
 
-    public func sale(amount: Decimal, merchantReference: String = "") throws -> EcrResult {
-        try run(.sale, amount: amount, merchantReference: merchantReference)
+    /// `customFields` are printed on the receipt in the order given; see
+    /// `EcrCustomField` for the limits. Invalid fields throw
+    /// `EcrInvalidArgument` and nothing is sent.
+    public func sale(
+        amount: Decimal,
+        merchantReference: String = "",
+        customFields: [EcrCustomField] = []
+    ) throws -> EcrResult {
+        try perform(
+            .sale,
+            amount: amount,
+            merchantReference: merchantReference,
+            customFields: customFields
+        )
     }
 
     public func void(
@@ -135,6 +147,25 @@ public final class EcrTerminal {
         originalDate: String = "",
         merchantReference: String = ""
     ) throws -> EcrResult {
+        try perform(
+            type,
+            amount: amount,
+            originalStan: originalStan,
+            originalTerminalId: originalTerminalId,
+            originalDate: originalDate,
+            merchantReference: merchantReference
+        )
+    }
+
+    private func perform(
+        _ type: EcrTransactionType,
+        amount: Decimal? = nil,
+        originalStan: String = "",
+        originalTerminalId: String = "",
+        originalDate: String = "",
+        merchantReference: String = "",
+        customFields: [EcrCustomField] = []
+    ) throws -> EcrResult {
         precondition(type.movesMoney, "\(type.displayName) is run with inquire()")
 
         let message = try build(
@@ -143,7 +174,8 @@ public final class EcrTerminal {
             originalStan: originalStan,
             originalTerminalId: originalTerminalId,
             originalDate: originalDate,
-            merchantReference: merchantReference
+            merchantReference: merchantReference,
+            customFields: customFields
         )
 
         switch exchange(message) {
@@ -329,7 +361,8 @@ public final class EcrTerminal {
         originalTerminalId: String = "",
         originalDate: String = "",
         originalReference: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        customFields: [EcrCustomField] = []
     ) throws -> EcrMessage {
         let message = try EcrMessage.build(
             type: type,
@@ -340,7 +373,8 @@ public final class EcrTerminal {
             originalTerminalId: originalTerminalId,
             originalDate: originalDate,
             originalReference: originalReference,
-            merchantReference: merchantReference
+            merchantReference: merchantReference,
+            customFields: customFields
         )
 
         logger.debug(

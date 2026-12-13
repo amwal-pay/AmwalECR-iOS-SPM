@@ -195,6 +195,41 @@ final class SignedExchangeTests: XCTestCase {
         XCTAssertEqual("1.234", approved.amount)
     }
 
+    func testASaleSendsItsCustomFieldsSignedAndInOrder() throws {
+        server = try FakeTerminalServer { request, _ in
+            guard verifies(request) else { return nil }
+            return try? self.signedReply(to: request)
+        }
+
+        let result = try terminal().sale(
+            amount: Decimal(string: "1.5")!,
+            merchantReference: "ORD-1001",
+            customFields: [
+                EcrCustomField(label: "Table", value: "12"),
+                EcrCustomField(label: "Waiter", value: "Ali"),
+            ]
+        )
+
+        let sent = try XCTUnwrap(server.requests.first)
+        XCTAssertEqual(#"{"Table":"12","Waiter":"Ali"}"#, sent["customField"] as? String)
+        XCTAssertTrue(verifies(sent), "the signature must cover customField")
+        guard case .approved = result else { return XCTFail("expected approved, got \(result)") }
+    }
+
+    func testAnInvalidCustomFieldIsRefusedBeforeAnythingIsSent() throws {
+        server = try FakeTerminalServer { request, _ in try? self.signedReply(to: request) }
+
+        XCTAssertThrowsError(
+            try terminal().sale(
+                amount: Decimal(string: "1.5")!,
+                customFields: [EcrCustomField(label: "A=B", value: "v")]
+            )
+        ) { error in
+            XCTAssertTrue(error is EcrInvalidArgument)
+        }
+        XCTAssertTrue(server.requests.isEmpty)
+    }
+
     func testAnUnsignedTillSendsNoSignatureAndNoNonce() throws {
         // The default. Nothing is signed, and nothing is checked — which is why
         // a real terminal refuses it.
