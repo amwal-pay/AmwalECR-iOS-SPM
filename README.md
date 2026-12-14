@@ -2,7 +2,7 @@
 
 `AmwalECR` drives an Amwal POS terminal from an iOS or macOS till: sale, void, refund, inquiry, e-receipt, close receipt, settlement, and sign-on. Wi-Fi and USB use the terminal's ECR port. Web Service uses HTTPS to the Amwal Hub. Card data stays on the terminal: your app receives a masked PAN at most.
 
-Package `AmwalECR` **0.3.1**. Open one session, call the operation, then read the result. It is the iOS counterpart of the [Kotlin SDK](https://github.com/amwal-pay/ECR-simulator/blob/main/ecr-sdk), method for method and outcome for outcome.
+Package `AmwalECR` **0.4.0**. Open one session, call the operation, then read the result. It is the iOS counterpart of the [Kotlin SDK](https://github.com/amwal-pay/ECR-simulator/blob/main/ecr-sdk), method for method and outcome for outcome.
 
 ## Install
 
@@ -14,11 +14,11 @@ Package `AmwalECR` **0.3.1**. Open one session, call the operation, then read th
 <string>Connects to the payment terminal to take card payments.</string>
 ```
 
-In Xcode: **File ▸ Add Package Dependencies…**, then `https://github.com/amwal-pay/AmwalECR-iOS-SPM.git`, *Up to Next Minor Version* from `0.3.1`. Or in a `Package.swift`:
+In Xcode: **File ▸ Add Package Dependencies…**, then `https://github.com/amwal-pay/AmwalECR-iOS-SPM.git`, *Up to Next Minor Version* from `0.4.0`. Or in a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/amwal-pay/AmwalECR-iOS-SPM.git", .upToNextMinor(from: "0.3.1")),
+    .package(url: "https://github.com/amwal-pay/AmwalECR-iOS-SPM.git", .upToNextMinor(from: "0.4.0")),
 ],
 targets: [
     .target(name: "Till", dependencies: [.product(name: "AmwalECR", package: "AmwalECR-iOS-SPM")]),
@@ -110,6 +110,19 @@ let result = try session.sale(amount: EcrDecimal.parse("1.234")!, merchantRefere
 ```
 
 Read `result` with the `switch` in [Read the result](#read-the-result).
+
+To print lines of your own on the receipt, such as a table number, pass `customFields`. The terminal prints them as `Label: Value`, in array order, just above the MERCHANT COPY / CUSTOMER COPY label, on both copies and on reprints. Two fields share a line when they fit on it together; otherwise a field has a line of its own, and long text wraps. Up to `EcrCustomField.maxFields` (10) fields, labels 1 to 50 characters (unique), values up to 250. Neither may contain `&`, `=` or a line break; a field that breaks a rule throws before anything is sent. Sale only, over Wi-Fi, USB cable and Web Service. A declined receipt does not print them.
+
+```swift
+let result = try session.sale(
+    amount: EcrDecimal.parse("1.234")!,
+    merchantReference: reference,
+    customFields: [
+        EcrCustomField(label: "Table", value: "12"),
+        EcrCustomField(label: "Waiter", value: "Ali"),
+    ]
+)
+```
 
 ### Void
 
