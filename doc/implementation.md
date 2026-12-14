@@ -185,15 +185,15 @@ func resultDialogDidDismiss() {
 |---|---|---|
 | Reachability | `probeReachability()` → `EcrReachability?` on the session; `isReachable()` / `probeReachability()` → `EcrReachability` on `EcrTerminal` | Wi‑Fi / USB; Web Service session returns `nil` |
 | Sign-on | `signOn(merchantReference:)` → `EcrSignOn` | Wi‑Fi or USB cable (`supportsSignOn`) |
-| Sale | `sale(amount:merchantReference:customFields:)` → `EcrResult` | amount; `customFields` optional (`[EcrCustomField]`, ≤10, printed on the receipt in order; Wi‑Fi, USB cable, Web Service) |
-| Void | `void(receiptNumber:originalTerminalId:merchantReference:)` → `EcrResult` | the original's receipt number |
-| Refund | `refund(amount:receiptNumber:transactionDate:originalTerminalId:merchantReference:)` → `EcrResult` | amount, receipt number, date |
+| Sale | `sale(amount:merchantReference:customFields:receiptTimeout:)` → `EcrResult` | amount; `customFields` optional (`[EcrCustomField]`, ≤10, printed on the receipt in order; Wi‑Fi, USB cable, Web Service); `receiptTimeout` optional (seconds the result stays up, 1–60) |
+| Void | `void(receiptNumber:originalTerminalId:merchantReference:receiptTimeout:)` → `EcrResult` | the original's receipt number |
+| Refund | `refund(amount:receiptNumber:transactionDate:originalTerminalId:merchantReference:receiptTimeout:)` → `EcrResult` | amount, receipt number, date |
 | Inquiry | `inquire(receiptNumber:transactionDate:originalTerminalId:merchantReference:)` → `EcrInquiry` | receipt number, date |
 | Inquiry by reference | `inquireByReference(_:transactionDate:originalTerminalId:merchantReference:)` → `EcrInquiry` | the original's reference |
 | Close receipt | `closeReceipt(merchantReference:)` → `EcrReceiptClosed` | Wi‑Fi or USB cable (`usesLocalTerminal`) |
 | E-receipt | `receipt(receiptNumber:transactionDate:originalTerminalId:merchantReference:)` → `EcrReceipt` | receipt number, date (`supportsReceipt`) |
 
-On `EcrTerminal` only, sale / void / refund also share `run(_:amount:originalStan:originalTerminalId:originalDate:merchantReference:)`. Inquiry, receipt, sign-on, and close-receipt are dedicated methods — passing them to `run` traps. `EcrOpenedSession` exposes the dedicated methods only.
+On `EcrTerminal` only, sale / void / refund also share `run(_:amount:originalStan:originalTerminalId:originalDate:merchantReference:receiptTimeout:)`. Inquiry, receipt, sign-on, and close-receipt are dedicated methods — passing them to `run` traps. `EcrOpenedSession` exposes the dedicated methods only.
 
 ### What each transport supports
 

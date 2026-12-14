@@ -24,10 +24,14 @@ public final class EcrWebServiceTerminal {
     /// `customFields` are printed on the receipt in the order given; see
     /// `EcrCustomField` for the limits. Invalid fields answer
     /// `.failed(.malformed)` and nothing is sent.
+    /// `receiptTimeout` is how many seconds the terminal keeps the result
+    /// screen up, 1 to 60; `nil` keeps its default. Outside the range answers
+    /// `.failed(.malformed)` and nothing is sent.
     public func sale(
         amount: Decimal,
         merchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) -> EcrResult {
         guard let ids = backendIds() else { return invalidIds() }
         do {
@@ -36,7 +40,8 @@ public final class EcrWebServiceTerminal {
                 ids: ids,
                 merchantReference: merchantReference,
                 amountMinorUnits: amount.toMinorUnits(digits: config.minorUnitDigits),
-                customFields: customFields
+                customFields: customFields,
+                receiptTimeout: receiptTimeout
             )
             let response = api.postJson(operation: .sale, body: body)
             return EcrTerminal.result(
@@ -59,14 +64,22 @@ public final class EcrWebServiceTerminal {
         }
     }
 
-    public func void(receiptNumber: String, merchantReference: String = "") -> EcrResult {
+    /// `receiptTimeout` is how many seconds the terminal keeps the result
+    /// screen up, 1 to 60; `nil` keeps its default. Outside the range answers
+    /// `.failed(.malformed)` and nothing is sent.
+    public func void(
+        receiptNumber: String,
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
+    ) -> EcrResult {
         guard let ids = backendIds() else { return invalidIds() }
         do {
             let (reference, body) = try buildRequest(
                 type: .void,
                 ids: ids,
                 merchantReference: merchantReference,
-                stan: receiptNumber
+                stan: receiptNumber,
+                receiptTimeout: receiptTimeout
             )
             let response = api.postJson(operation: .void, body: body)
             return EcrTerminal.result(
@@ -89,11 +102,15 @@ public final class EcrWebServiceTerminal {
         }
     }
 
+    /// `receiptTimeout` is how many seconds the terminal keeps the result
+    /// screen up, 1 to 60; `nil` keeps its default. Outside the range answers
+    /// `.failed(.malformed)` and nothing is sent.
     public func refund(
         amount: Decimal,
         receiptNumber: String,
         transactionDate: String,
-        merchantReference: String = ""
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
     ) -> EcrResult {
         guard let ids = backendIds() else { return invalidIds() }
         do {
@@ -103,7 +120,8 @@ public final class EcrWebServiceTerminal {
                 merchantReference: merchantReference,
                 amountMinorUnits: amount.toMinorUnits(digits: config.minorUnitDigits),
                 stan: receiptNumber,
-                originalTransactionDate: transactionDate
+                originalTransactionDate: transactionDate,
+                receiptTimeout: receiptTimeout
             )
             let response = api.postJson(operation: .refund, body: body)
             return EcrTerminal.result(
@@ -248,7 +266,11 @@ public final class EcrWebServiceTerminal {
     /// Posts `/Ecr/settle`. Confirm with the cashier before calling: the Hub
     /// starts the close as soon as the request arrives. The answer is read the
     /// same way as a Wi‑Fi `SETTLEMENT`.
-    public func settlement(merchantReference: String = "") -> EcrSettlement {
+    /// `receiptTimeout` is how long the summary stays up, as for `sale`.
+    public func settlement(
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
+    ) -> EcrSettlement {
         guard let ids = backendIds() else {
             return .failed(
                 merchantReference: merchantReference,
@@ -264,7 +286,8 @@ public final class EcrWebServiceTerminal {
                 secureHashKey: config.secureHashKey,
                 currencyCode: config.currencyCode,
                 ecrId: config.ecrId,
-                merchantReference: merchantReference
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
             )
             WebServiceHttpLog.operation(
                 logger: logger,
@@ -339,7 +362,8 @@ public final class EcrWebServiceTerminal {
         stan: String = "",
         originalTransactionDate: String = "",
         originalMerchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) throws -> (String, [String: Any]) {
         let (merchantId, terminalId) = ids
         let built = try EcrWebServiceMessage.build(
@@ -355,7 +379,8 @@ public final class EcrWebServiceTerminal {
             originalTransactionDate: originalTransactionDate,
             originalMerchantReference: originalMerchantReference,
             merchantReference: merchantReference,
-            customFields: customFields
+            customFields: customFields,
+            receiptTimeout: receiptTimeout
         )
         WebServiceHttpLog.operation(
             logger: logger,

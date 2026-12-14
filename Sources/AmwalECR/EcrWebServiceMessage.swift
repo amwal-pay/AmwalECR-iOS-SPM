@@ -20,7 +20,9 @@ enum EcrWebServiceMessage {
         merchantReference: String = "",
         transactionDateTime: String = "",
         /// Sale only; ignored for every other type.
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        /// Sale, void, refund and settlement; ignored for every other type.
+        receiptTimeout: Int? = nil
     ) throws -> (String, [String: Any]) {
         if type == .closeReceipt {
             return try buildCloseReceipt(
@@ -43,10 +45,14 @@ enum EcrWebServiceMessage {
                 currencyCode: currencyCode,
                 ecrId: ecrId,
                 merchantReference: merchantReference,
-                transactionDateTime: transactionDateTime
+                transactionDateTime: transactionDateTime,
+                receiptTimeout: receiptTimeout
             )
         }
 
+        let timeout = EcrReceiptTimeout.applies(to: type)
+            ? try EcrReceiptTimeout.checked(receiptTimeout)
+            : nil
         let reference = try EcrMessage.merchantReference(merchantReference)
         let wireDateTime = transactionDateTime.isEmpty ? timestamp() : transactionDateTime
         var body: [String: Any] = [
@@ -99,6 +105,10 @@ enum EcrWebServiceMessage {
             throw EcrInvalidArgument("unreachable")
         case .settlement:
             throw EcrInvalidArgument("unreachable")
+        }
+        // A JSON number, signed with the rest.
+        if let timeout {
+            body[EcrReceiptTimeout.wireKey] = timeout
         }
 
         let json: [String: Any]
@@ -156,11 +166,13 @@ enum EcrWebServiceMessage {
         currencyCode: String = "512",
         ecrId: String = "ECR01",
         merchantReference: String = "",
-        transactionDateTime: String = ""
+        transactionDateTime: String = "",
+        receiptTimeout: Int? = nil
     ) throws -> (String, [String: Any]) {
         let reference = try EcrMessage.merchantReference(merchantReference)
+        let timeout = try EcrReceiptTimeout.checked(receiptTimeout)
         let wireDateTime = transactionDateTime.isEmpty ? timestamp() : transactionDateTime
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "version": EcrMessage.protocolVersion,
             "merchantId": merchantId,
             "terminalId": terminalId,
@@ -171,6 +183,9 @@ enum EcrWebServiceMessage {
             "transactionDateTime": wireDateTime,
             "requestDateTime": wireDateTime,
         ]
+        if let timeout {
+            body[EcrReceiptTimeout.wireKey] = timeout
+        }
         if secureHashKey.isEmpty {
             return (reference, body)
         }

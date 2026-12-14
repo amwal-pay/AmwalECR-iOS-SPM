@@ -124,6 +124,16 @@ let result = try session.sale(
 )
 ```
 
+To choose how long the terminal keeps the result on screen, pass `receiptTimeout` in whole seconds, 1 to 60 (`EcrReceiptTimeout.minSeconds`...`maxSeconds`). Left out, the terminal puts the receipt away after 15 seconds. `void`, `refund` and `settlement` take it too, over every link. The same time applies to an approved and a declined receipt. A value outside the range throws before anything is sent.
+
+```swift
+let result = try session.sale(
+    amount: EcrDecimal.parse("1.234")!,
+    merchantReference: reference,
+    receiptTimeout: 30
+)
+```
+
 ### Void
 
 Cancels an earlier transaction for its full amount. No card. `receiptNumber` is the receipt number (STAN). `originalTerminalId` names another terminal when the original was not taken on this one. Web Service ignores it and uses the terminal in the plan. The void has its own merchant reference.
