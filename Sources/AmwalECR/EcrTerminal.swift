@@ -96,38 +96,52 @@ public final class EcrTerminal {
     /// `customFields` are printed on the receipt in the order given; see
     /// `EcrCustomField` for the limits. Invalid fields throw
     /// `EcrInvalidArgument` and nothing is sent.
+    /// `receiptTimeout` is how many seconds the terminal keeps the result
+    /// screen up, `EcrReceiptTimeout.minSeconds...maxSeconds`; `nil` keeps its
+    /// default. A value outside the range throws `EcrInvalidArgument`.
     public func sale(
         amount: Decimal,
         merchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         try perform(
             .sale,
             amount: amount,
             merchantReference: merchantReference,
-            customFields: customFields
+            customFields: customFields,
+            receiptTimeout: receiptTimeout
         )
     }
 
+    /// `receiptTimeout` is how many seconds the terminal keeps the result
+    /// screen up, `EcrReceiptTimeout.minSeconds...maxSeconds`; `nil` keeps its
+    /// default. A value outside the range throws `EcrInvalidArgument`.
     public func void(
         receiptNumber: String,
         originalTerminalId: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         try run(
             .void,
             originalStan: receiptNumber,
             originalTerminalId: originalTerminalId,
-            merchantReference: merchantReference
+            merchantReference: merchantReference,
+            receiptTimeout: receiptTimeout
         )
     }
 
+    /// `receiptTimeout` is how many seconds the terminal keeps the result
+    /// screen up, `EcrReceiptTimeout.minSeconds...maxSeconds`; `nil` keeps its
+    /// default. A value outside the range throws `EcrInvalidArgument`.
     public func refund(
         amount: Decimal,
         receiptNumber: String,
         transactionDate: String,
         originalTerminalId: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         try run(
             .refund,
@@ -135,7 +149,8 @@ public final class EcrTerminal {
             originalStan: receiptNumber,
             originalTerminalId: originalTerminalId,
             originalDate: transactionDate,
-            merchantReference: merchantReference
+            merchantReference: merchantReference,
+            receiptTimeout: receiptTimeout
         )
     }
 
@@ -145,7 +160,8 @@ public final class EcrTerminal {
         originalStan: String = "",
         originalTerminalId: String = "",
         originalDate: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         try perform(
             type,
@@ -153,7 +169,8 @@ public final class EcrTerminal {
             originalStan: originalStan,
             originalTerminalId: originalTerminalId,
             originalDate: originalDate,
-            merchantReference: merchantReference
+            merchantReference: merchantReference,
+            receiptTimeout: receiptTimeout
         )
     }
 
@@ -164,7 +181,8 @@ public final class EcrTerminal {
         originalTerminalId: String = "",
         originalDate: String = "",
         merchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         precondition(type.movesMoney, "\(type.displayName) is run with inquire()")
 
@@ -175,7 +193,8 @@ public final class EcrTerminal {
             originalTerminalId: originalTerminalId,
             originalDate: originalDate,
             merchantReference: merchantReference,
-            customFields: customFields
+            customFields: customFields,
+            receiptTimeout: receiptTimeout
         )
 
         switch exchange(message) {
@@ -268,8 +287,16 @@ public final class EcrTerminal {
     /// Closes the current batch. The terminal starts as soon as this arrives:
     /// the till confirms with the cashier before calling. Safe to repeat when
     /// the answer is lost.
-    public func settlement(merchantReference: String = "") throws -> EcrSettlement {
-        let message = try build(.settlement, merchantReference: merchantReference)
+    /// `receiptTimeout` is how long the summary stays up, as for `sale`.
+    public func settlement(
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
+    ) throws -> EcrSettlement {
+        let message = try build(
+            .settlement,
+            merchantReference: merchantReference,
+            receiptTimeout: receiptTimeout
+        )
         switch exchange(message) {
         case .failure(let failure):
             return .failed(merchantReference: message.merchantReference, failure: failure)
@@ -362,7 +389,8 @@ public final class EcrTerminal {
         originalDate: String = "",
         originalReference: String = "",
         merchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) throws -> EcrMessage {
         let message = try EcrMessage.build(
             type: type,
@@ -374,7 +402,8 @@ public final class EcrTerminal {
             originalDate: originalDate,
             originalReference: originalReference,
             merchantReference: merchantReference,
-            customFields: customFields
+            customFields: customFields,
+            receiptTimeout: receiptTimeout
         )
 
         logger.debug(

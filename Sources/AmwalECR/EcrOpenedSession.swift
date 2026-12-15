@@ -35,24 +35,29 @@ public final class EcrOpenedSession {
     }
 
     /// `customFields` are printed on the receipt in the order given; see
-    /// `EcrCustomField` for the limits.
+    /// `EcrCustomField` for the limits. `receiptTimeout` is how many seconds
+    /// the terminal keeps the result screen up, 1 to 60; `nil` keeps its
+    /// default (see `EcrReceiptTimeout`).
     public func sale(
         amount: Decimal,
         merchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         if let local {
             return try local.sale(
                 amount: amount,
                 merchantReference: merchantReference,
-                customFields: customFields
+                customFields: customFields,
+                receiptTimeout: receiptTimeout
             )
         }
         if let web {
             return web.sale(
                 amount: amount,
                 merchantReference: merchantReference,
-                customFields: customFields
+                customFields: customFields,
+                receiptTimeout: receiptTimeout
             )
         }
         preconditionFailure("Session has no transport")
@@ -61,19 +66,22 @@ public final class EcrOpenedSession {
     public func void(
         receiptNumber: String,
         originalTerminalId: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         if let local {
             return try local.void(
                 receiptNumber: receiptNumber,
                 originalTerminalId: originalTerminalId,
-                merchantReference: merchantReference
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
             )
         }
         if let web {
             return web.void(
                 receiptNumber: receiptNumber,
-                merchantReference: merchantReference
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
             )
         }
         preconditionFailure("Session has no transport")
@@ -84,7 +92,8 @@ public final class EcrOpenedSession {
         receiptNumber: String,
         transactionDate: String,
         originalTerminalId: String = "",
-        merchantReference: String = ""
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         if let local {
             return try local.refund(
@@ -92,7 +101,8 @@ public final class EcrOpenedSession {
                 receiptNumber: receiptNumber,
                 transactionDate: transactionDate,
                 originalTerminalId: originalTerminalId,
-                merchantReference: merchantReference
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
             )
         }
         if let web {
@@ -100,7 +110,8 @@ public final class EcrOpenedSession {
                 amount: amount,
                 receiptNumber: receiptNumber,
                 transactionDate: transactionDate,
-                merchantReference: merchantReference
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
             )
         }
         preconditionFailure("Session has no transport")
@@ -230,12 +241,21 @@ public final class EcrOpenedSession {
 
     /// Closes the current batch. Wi‑Fi and USB send `SETTLEMENT`. Web Service
     /// posts `/Ecr/settle`. Confirm with the cashier before calling.
-    public func settlement(merchantReference: String = "") throws -> EcrSettlement {
+    public func settlement(
+        merchantReference: String = "",
+        receiptTimeout: Int? = nil
+    ) throws -> EcrSettlement {
         if let local {
-            return try local.settlement(merchantReference: merchantReference)
+            return try local.settlement(
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
+            )
         }
         if let web {
-            return web.settlement(merchantReference: merchantReference)
+            return web.settlement(
+                merchantReference: merchantReference,
+                receiptTimeout: receiptTimeout
+            )
         }
         throw EcrInvalidArgument("Session has no transport")
     }

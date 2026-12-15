@@ -23,7 +23,8 @@ struct EcrMessage {
         originalDate: String,
         originalReference: String = "",
         merchantReference: String = "",
-        customFields: [EcrCustomField] = []
+        customFields: [EcrCustomField] = [],
+        receiptTimeout: Int? = nil
     ) throws -> EcrMessage {
         if let problem = config.secureHashKeyError {
             throw EcrInvalidArgument(problem)
@@ -32,6 +33,9 @@ struct EcrMessage {
         let reference = try Self.merchantReference(merchantReference)
         // Sale only: any other type never carries it, so it is not checked there.
         let customField = type == .sale ? try EcrCustomField.wireValue(customFields) : nil
+        let timeout = EcrReceiptTimeout.applies(to: type)
+            ? try EcrReceiptTimeout.checked(receiptTimeout)
+            : nil
 
         var json: [String: Any] = [
             "version": protocolVersion,
@@ -61,6 +65,10 @@ struct EcrMessage {
         // A top-level string, so the signature below covers it unchanged.
         if let customField {
             json[EcrCustomField.wireKey] = customField
+        }
+        // A JSON number, signed with the rest.
+        if let timeout {
+            json[EcrReceiptTimeout.wireKey] = timeout
         }
 
         if config.signsMessages {

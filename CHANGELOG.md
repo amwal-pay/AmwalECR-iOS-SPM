@@ -25,6 +25,19 @@ Custom fields on a sale. Tag `v0.4.0` to publish.
 - Wire: a compact JSON object in a top-level string, keys in the order given,
   so the existing signature covers it. Left out when the list is empty. Sale
   only; void, refund, and every other request never carry it.
+- **Result screen timeout.** `sale`, `void`, `refund`, and `settlement` accept
+  optional `receiptTimeout: Int? = nil`: whole seconds, 1 to 60, that the
+  terminal keeps the result screen up (approved or declined receipt, or the
+  settlement summary) before it returns to idle. `nil` keeps the terminal's
+  15 seconds. A last parameter on `EcrTerminal`, `EcrOpenedSession`, and
+  `EcrWebServiceTerminal` (and `EcrTerminal.run`), so existing calls compile
+  unchanged.
+- **`EcrReceiptTimeout`** with `minSeconds` (1), `maxSeconds` (60), and
+  `defaultSeconds` (15). Outside the range throws `EcrInvalidArgument` and
+  nothing is sent (Web Service: `.failed(.malformed)`). Sent as a top-level
+  JSON number, `"receiptTimeout": 30`, covered by the signature (Web Service:
+  text, `"receiptTimeout": "30"`, as the Hub's API takes a string). A terminal
+  that refuses the value answers `30`.
 
 ## 0.3.2
 
