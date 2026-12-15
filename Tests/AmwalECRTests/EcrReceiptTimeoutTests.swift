@@ -51,7 +51,8 @@ final class EcrReceiptTimeoutTests: XCTestCase {
     func testSentAsAnIntegerOnEveryResultScreenOperation() throws {
         for type in resultScreenTypes {
             XCTAssertEqual(try message(type, 30)["receiptTimeout"] as? Int, 30, "\(type)")
-            XCTAssertEqual(try webService(type, 30)["receiptTimeout"] as? Int, 30, "\(type)")
+            // Text on Web Service: the Hub's DTO takes a string.
+            XCTAssertEqual(try webService(type, 30)["receiptTimeout"] as? String, "30", "\(type)")
         }
         let text = EcrMessageCodec.text(try message(.sale, 30))
         XCTAssertTrue(text.contains(#""receiptTimeout":30"#), text)

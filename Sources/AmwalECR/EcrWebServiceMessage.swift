@@ -106,9 +106,10 @@ enum EcrWebServiceMessage {
         case .settlement:
             throw EcrInvalidArgument("unreachable")
         }
-        // A JSON number, signed with the rest.
+        // A string of digits on Web Service (the Hub's DTO takes text); the
+        // local links send a JSON number. Signed as receiptTimeout=N either way.
         if let timeout {
-            body[EcrReceiptTimeout.wireKey] = timeout
+            body[EcrReceiptTimeout.wireKey] = String(timeout)
         }
 
         let json: [String: Any]
@@ -183,8 +184,9 @@ enum EcrWebServiceMessage {
             "transactionDateTime": wireDateTime,
             "requestDateTime": wireDateTime,
         ]
+        // Text on Web Service, as for a sale.
         if let timeout {
-            body[EcrReceiptTimeout.wireKey] = timeout
+            body[EcrReceiptTimeout.wireKey] = String(timeout)
         }
         if secureHashKey.isEmpty {
             return (reference, body)

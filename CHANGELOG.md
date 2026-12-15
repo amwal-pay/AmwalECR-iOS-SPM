@@ -35,7 +35,8 @@ Custom fields on a sale. Tag `v0.4.0` to publish.
 - **`EcrReceiptTimeout`** with `minSeconds` (1), `maxSeconds` (60), and
   `defaultSeconds` (15). Outside the range throws `EcrInvalidArgument` and
   nothing is sent (Web Service: `.failed(.malformed)`). Sent as a top-level
-  JSON number, `"receiptTimeout": 30`, covered by the signature. A terminal
+  JSON number, `"receiptTimeout": 30`, covered by the signature (Web Service:
+  text, `"receiptTimeout": "30"`, as the Hub's API takes a string). A terminal
   that refuses the value answers `30`.
 
 ## 0.3.2
