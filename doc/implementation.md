@@ -185,7 +185,7 @@ func resultDialogDidDismiss() {
 |---|---|---|
 | Reachability | `probeReachability()` → `EcrReachability?` on the session; `isReachable()` / `probeReachability()` → `EcrReachability` on `EcrTerminal` | Wi‑Fi / USB; Web Service session returns `nil` |
 | Sign-on | `signOn(merchantReference:)` → `EcrSignOn` | Wi‑Fi or USB cable (`supportsSignOn`) |
-| Sale | `sale(amount:merchantReference:customFields:receiptTimeout:)` → `EcrResult` | amount; `customFields` optional (`[EcrCustomField]`, ≤10, printed on the receipt in order; Wi‑Fi, USB cable, Web Service); `receiptTimeout` optional (seconds the result stays up, 1–60) |
+| Sale | `sale(amount:merchantReference:customFields:printAt:receiptTimeout:)` → `EcrResult` | amount; `customFields` optional (`[EcrCustomField]`, ≤10, shown in order on the card-reading screen, the receipt or both, as the sale's `printAt: EcrPrintAt?` says — `nil` means card screen; sent as `{"printAt":…,"fields":[…]}` in a string; Wi‑Fi, USB cable, Web Service); `receiptTimeout` optional (seconds the result stays up, 1–60) |
 | Void | `void(receiptNumber:originalTerminalId:merchantReference:receiptTimeout:)` → `EcrResult` | the original's receipt number |
 | Refund | `refund(amount:receiptNumber:transactionDate:originalTerminalId:merchantReference:receiptTimeout:)` → `EcrResult` | amount, receipt number, date |
 | Inquiry | `inquire(receiptNumber:transactionDate:originalTerminalId:merchantReference:)` → `EcrInquiry` | receipt number, date |

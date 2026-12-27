@@ -24,6 +24,7 @@ struct EcrMessage {
         originalReference: String = "",
         merchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) throws -> EcrMessage {
         if let problem = config.secureHashKeyError {
@@ -32,7 +33,7 @@ struct EcrMessage {
 
         let reference = try Self.merchantReference(merchantReference)
         // Sale only: any other type never carries it, so it is not checked there.
-        let customField = type == .sale ? try EcrCustomField.wireValue(customFields) : nil
+        let customField = type == .sale ? try EcrCustomField.wireValue(customFields, printAt: printAt) : nil
         let timeout = EcrReceiptTimeout.applies(to: type)
             ? try EcrReceiptTimeout.checked(receiptTimeout)
             : nil

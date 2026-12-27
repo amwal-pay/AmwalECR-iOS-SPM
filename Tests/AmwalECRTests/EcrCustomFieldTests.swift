@@ -1,8 +1,9 @@
 import XCTest
 @testable import AmwalECR
 
-/// `customField`: an ordered list of label/value pairs, sent on a sale as one
-/// top-level JSON string so the existing signature covers it.
+/// `customField`: one `printAt` for the sale and an ordered list of
+/// label/value pairs, sent on a sale as one top-level string holding a JSON
+/// object, so the existing signature covers it.
 final class EcrCustomFieldTests: XCTestCase {
 
     private func field(_ label: String, _ value: String) -> EcrCustomField {
@@ -12,6 +13,7 @@ final class EcrCustomFieldTests: XCTestCase {
     private func message(
         _ type: EcrTransactionType,
         _ fields: [EcrCustomField],
+        printAt: EcrPrintAt? = nil,
         config: EcrConfig = EcrConfig()
     ) throws -> [String: Any] {
         try EcrMessage.build(
@@ -23,13 +25,15 @@ final class EcrCustomFieldTests: XCTestCase {
             originalTerminalId: "",
             originalDate: type.requiresOriginalDate ? "20260101" : "",
             merchantReference: "ORD-1001",
-            customFields: fields
+            customFields: fields,
+            printAt: printAt
         ).json
     }
 
     private func webService(
         _ type: EcrTransactionType,
         _ fields: [EcrCustomField],
+        printAt: EcrPrintAt? = nil,
         key: String = ""
     ) throws -> [String: Any] {
         try EcrWebServiceMessage.build(
@@ -43,17 +47,19 @@ final class EcrCustomFieldTests: XCTestCase {
             originalTransactionDate: "20260101",
             merchantReference: "ORD-1001",
             transactionDateTime: "20260101120000",
-            customFields: fields
+            customFields: fields,
+            printAt: printAt
         ).1
     }
 
     private func assertRejected(
         _ fields: [EcrCustomField],
+        printAt: EcrPrintAt? = nil,
         _ expected: String,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        XCTAssertThrowsError(try EcrCustomField.wireValue(fields), file: file, line: line) { error in
+        XCTAssertThrowsError(try EcrCustomField.wireValue(fields, printAt: printAt), file: file, line: line) { error in
             let message = (error as? EcrInvalidArgument)?.message ?? "\(error)"
             XCTAssertTrue(
                 message.hasPrefix(expected),
@@ -73,6 +79,14 @@ final class EcrCustomFieldTests: XCTestCase {
         XCTAssertEqual(field("a", "b"), field("a", "b"))
     }
 
+    func testPrintAtIsTheContractsNumbers() {
+        XCTAssertEqual(1, EcrPrintAt.cardScreen.rawValue)
+        XCTAssertEqual(2, EcrPrintAt.receipt.rawValue)
+        XCTAssertEqual(3, EcrPrintAt.both.rawValue)
+        XCTAssertEqual([.cardScreen, .receipt, .both], EcrPrintAt.allCases)
+    }
+
+
     // MARK: - Wire value
 
     func testNoFieldsLeavesTheKeyOut() throws {
@@ -81,12 +95,44 @@ final class EcrCustomFieldTests: XCTestCase {
         XCTAssertNil(try webService(.sale, [])["customField"])
     }
 
-    func testTheTextIsCompactAndKeepsTheCallersOrder() throws {
+    func testPrintAtWithoutFieldsSendsNothing() throws {
+        for printAt in EcrPrintAt.allCases {
+            XCTAssertNil(try EcrCustomField.wireValue([], printAt: printAt))
+            XCTAssertNil(try message(.sale, [], printAt: printAt)["customField"])
+            XCTAssertNil(try webService(.sale, [], printAt: printAt)["customField"])
+        }
+    }
+
+    func testTheTextIsACompactObjectWithTheFieldsInTheCallersOrder() throws {
         let fields = [field("Zeta", "1"), field("Table", "12"), field("Alpha", "x"), field("Waiter", "Ali")]
 
         XCTAssertEqual(
-            #"{"Zeta":"1","Table":"12","Alpha":"x","Waiter":"Ali"}"#,
+            #"{"fields":[{"label":"Zeta","value":"1"},{"label":"Table","value":"12"},"#
+                + #"{"label":"Alpha","value":"x"},{"label":"Waiter","value":"Ali"}]}"#,
             try EcrCustomField.wireValue(fields)
+        )
+    }
+
+    func testPrintAtIsOneIntegerForTheSaleFirstAndOnlyWhenSet() throws {
+        let fields = [field("Table", "12"), field("Branch", "Muscat")]
+        let entries = #"[{"label":"Table","value":"12"},{"label":"Branch","value":"Muscat"}]"#
+
+        XCTAssertEqual(#"{"fields":"# + entries + "}", try EcrCustomField.wireValue(fields))
+        for (printAt, number) in [(EcrPrintAt.cardScreen, 1), (.receipt, 2), (.both, 3)] {
+            XCTAssertEqual(
+                #"{"printAt":\#(number),"fields":"# + entries + "}",
+                try EcrCustomField.wireValue(fields, printAt: printAt)
+            )
+        }
+
+        // A standard JSON parser reads an integer, and the fields in order.
+        let text = try XCTUnwrap(try EcrCustomField.wireValue(fields, printAt: .both))
+        let parsed = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        XCTAssertEqual(Set(["printAt", "fields"]), Set(parsed.keys))
+        XCTAssertEqual(3, parsed["printAt"] as? Int)
+        XCTAssertEqual(
+            [["label": "Table", "value": "12"], ["label": "Branch", "value": "Muscat"]],
+            parsed["fields"] as? [[String: String]]
         )
     }
 
@@ -100,23 +146,28 @@ final class EcrCustomFieldTests: XCTestCase {
 
         let text = try XCTUnwrap(try EcrCustomField.wireValue(fields))
         XCTAssertEqual(
-            #"{"Say \"hi\"":"C:\\path/to","Name":"علي","Emoji":"☕️ café","Empty":""}"#,
+            #"{"fields":[{"label":"Say \"hi\"","value":"C:\\path/to"},{"label":"Name","value":"علي"},"#
+                + #"{"label":"Emoji","value":"☕️ café"},{"label":"Empty","value":""}]}"#,
             text
         )
 
-        // A standard JSON parser reads back exactly what was given.
-        let parsed = try XCTUnwrap(
-            JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: String]
-        )
+        // A standard JSON parser reads back exactly what was given, in order.
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        let parsed = try XCTUnwrap(object["fields"] as? [[String: String]])
         XCTAssertEqual(
-            ["Say \"hi\"": #"C:\path/to"#, "Name": "علي", "Emoji": "☕️ café", "Empty": ""],
+            [
+                ["label": "Say \"hi\"", "value": #"C:\path/to"#],
+                ["label": "Name", "value": "علي"],
+                ["label": "Emoji", "value": "☕️ café"],
+                ["label": "Empty", "value": ""],
+            ],
             parsed
         )
     }
 
     func testTheLabelIsTrimmedAndTheValueIsSentAsGiven() throws {
         XCTAssertEqual(
-            #"{"Table":"  12  "}"#,
+            #"{"fields":[{"label":"Table","value":"  12  "}]}"#,
             try EcrCustomField.wireValue([field("  Table ", "  12  ")])
         )
     }
@@ -170,27 +221,41 @@ final class EcrCustomFieldTests: XCTestCase {
         assertRejected([field("L", "nul\u{0}")], "customFields[0].value: must not contain control characters")
     }
 
-    func testLabelsAreUniqueAfterTrimmingAndCaseSensitive() throws {
-        XCTAssertNotNil(try EcrCustomField.wireValue([field("Table", "1"), field("table", "2")]))
-        assertRejected([field("Table", "1"), field(" Table ", "2")], "customFields[1].label:")
+    func testLabelsMayRepeat() throws {
+        XCTAssertEqual(
+            #"{"fields":[{"label":"Item","value":"Tea"},{"label":"Item","value":"Cake"}]}"#,
+            try EcrCustomField.wireValue([field("Item", "Tea"), field(" Item ", "Cake")])
+        )
+    }
+
+    func testValidationIsTheSameWhateverPrintAtSays() {
+        for printAt in [nil] + EcrPrintAt.allCases.map(Optional.some) {
+            assertRejected([field("A&B", "v")], printAt: printAt, "customFields[0].label: must not contain '&'")
+            assertRejected([field("  ", "v")], printAt: printAt, "customFields[0].label: must not be empty")
+        }
     }
 
     // MARK: - Wi‑Fi / USB request
 
     func testASaleCarriesItAsATopLevelString() throws {
-        let json = try message(.sale, [field("Table", "12"), field("Waiter", "Ali")])
-        XCTAssertEqual(#"{"Table":"12","Waiter":"Ali"}"#, json["customField"] as? String)
+        let json = try message(.sale, [field("Table", "12"), field("Waiter", "Ali")], printAt: .both)
+        XCTAssertEqual(
+            #"{"printAt":3,"fields":[{"label":"Table","value":"12"},{"label":"Waiter","value":"Ali"}]}"#,
+            json["customField"] as? String
+        )
     }
 
     func testTheSignatureCoversIt() throws {
         let config = EcrTestConfigs.lan
-        let json = try message(.sale, [field("Table", "12")], config: config)
+        let json = try message(.sale, [field("Table", "12")], printAt: .cardScreen, config: config)
 
-        XCTAssertTrue(SecureHash.compose(json).contains(#"customField={"Table":"12"}"#))
+        XCTAssertTrue(
+            SecureHash.compose(json).contains(#"customField={"printAt":1,"fields":[{"label":"Table","value":"12"}]}"#)
+        )
         XCTAssertTrue(SecureHash.verify(json, key: config.secureHashKey))
 
         var tampered = json
-        tampered["customField"] = #"{"Table":"13"}"#
+        tampered["customField"] = #"{"printAt":2,"fields":[{"label":"Table","value":"12"}]}"#
         XCTAssertFalse(SecureHash.verify(tampered, key: config.secureHashKey))
     }
 
@@ -198,7 +263,7 @@ final class EcrCustomFieldTests: XCTestCase {
         // Not validated either: a type that never sends it has nothing to check.
         let bad = [field("A&B", "v")]
         for type in [EcrTransactionType.void, .refund] {
-            XCTAssertNil(try message(type, bad)["customField"], "\(type)")
+            XCTAssertNil(try message(type, bad, printAt: .both)["customField"], "\(type)")
         }
         XCTAssertThrowsError(try message(.sale, bad)) { error in
             XCTAssertTrue(error is EcrInvalidArgument)
@@ -209,12 +274,11 @@ final class EcrCustomFieldTests: XCTestCase {
 
     func testAWebServiceSaleCarriesItAndTheBodySignatureCoversIt() throws {
         let key = EcrTestConfigs.SECURE_HASH_KEY_WEBSERVICE
-        let body = try webService(.sale, [field("Table", "12"), field("Waiter", "Ali")], key: key)
+        let body = try webService(.sale, [field("Table", "12"), field("Waiter", "Ali")], printAt: .receipt, key: key)
+        let expected = #"{"printAt":2,"fields":[{"label":"Table","value":"12"},{"label":"Waiter","value":"Ali"}]}"#
 
-        XCTAssertEqual(#"{"Table":"12","Waiter":"Ali"}"#, body["customField"] as? String)
-        XCTAssertTrue(
-            WebServiceSecureHash.payloadString(body).contains(#"customField={"Table":"12","Waiter":"Ali"}"#)
-        )
+        XCTAssertEqual(expected, body["customField"] as? String)
+        XCTAssertTrue(WebServiceSecureHash.payloadString(body).contains("customField=" + expected))
         XCTAssertEqual(
             body[WebServiceSecureHash.field] as? String,
             WebServiceSecureHash.sign(body, secretKey: key)
@@ -224,7 +288,7 @@ final class EcrCustomFieldTests: XCTestCase {
     func testOnlyAWebServiceSaleCarriesIt() throws {
         let fields = [field("Table", "12")]
         for type in [EcrTransactionType.void, .refund, .inquiry] {
-            XCTAssertNil(try webService(type, fields)["customField"], "\(type)")
+            XCTAssertNil(try webService(type, fields, printAt: .both)["customField"], "\(type)")
         }
     }
 

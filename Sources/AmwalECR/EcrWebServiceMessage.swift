@@ -21,6 +21,8 @@ enum EcrWebServiceMessage {
         transactionDateTime: String = "",
         /// Sale only; ignored for every other type.
         customFields: [EcrCustomField] = [],
+        /// Sale only, with `customFields`; ignored for every other type.
+        printAt: EcrPrintAt? = nil,
         /// Sale, void, refund and settlement; ignored for every other type.
         receiptTimeout: Int? = nil
     ) throws -> (String, [String: Any]) {
@@ -74,7 +76,7 @@ enum EcrWebServiceMessage {
         case .sale:
             body["amount"] = paddedAmount(amountMinorUnits)
             // A top-level string, so the body signature covers it unchanged.
-            if let customField = try EcrCustomField.wireValue(customFields) {
+            if let customField = try EcrCustomField.wireValue(customFields, printAt: printAt) {
                 body[EcrCustomField.wireKey] = customField
             }
         case .void:

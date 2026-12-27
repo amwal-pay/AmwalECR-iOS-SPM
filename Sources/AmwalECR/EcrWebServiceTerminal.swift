@@ -21,8 +21,10 @@ public final class EcrWebServiceTerminal {
         self.api = HttpEcrWebServiceApi(config: config, logger: logger)
     }
 
-    /// `customFields` are printed on the receipt in the order given; see
-    /// `EcrCustomField` for the limits. Invalid fields answer
+    /// `customFields` are shown in the order given, all where `printAt` says
+    /// (card-reading screen, receipt, or both; `nil` lets the terminal use its
+    /// default, the card-reading screen); see `EcrCustomField` for the limits.
+    /// `printAt` is sent only with fields. Invalid fields answer
     /// `.failed(.malformed)` and nothing is sent.
     /// `receiptTimeout` is how many seconds the terminal keeps the result
     /// screen up, 1 to 60; `nil` keeps its default. Outside the range answers
@@ -31,6 +33,7 @@ public final class EcrWebServiceTerminal {
         amount: Decimal,
         merchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) -> EcrResult {
         guard let ids = backendIds() else { return invalidIds() }
@@ -41,6 +44,7 @@ public final class EcrWebServiceTerminal {
                 merchantReference: merchantReference,
                 amountMinorUnits: amount.toMinorUnits(digits: config.minorUnitDigits),
                 customFields: customFields,
+                printAt: printAt,
                 receiptTimeout: receiptTimeout
             )
             let response = api.postJson(operation: .sale, body: body)
@@ -363,6 +367,7 @@ public final class EcrWebServiceTerminal {
         originalTransactionDate: String = "",
         originalMerchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) throws -> (String, [String: Any]) {
         let (merchantId, terminalId) = ids
@@ -380,6 +385,7 @@ public final class EcrWebServiceTerminal {
             originalMerchantReference: originalMerchantReference,
             merchantReference: merchantReference,
             customFields: customFields,
+            printAt: printAt,
             receiptTimeout: receiptTimeout
         )
         WebServiceHttpLog.operation(

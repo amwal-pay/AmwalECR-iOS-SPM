@@ -12,19 +12,34 @@ Custom fields on a sale. Tag `v0.4.0` to publish.
 ### Added
 
 - **`sale` accepts optional `customFields`** (≤10 label/value pairs) sent as
-  `customField`; printed on the POS receipt. New response code 30 (format
-  error). On `EcrTerminal.sale`, `EcrOpenedSession.sale`, and
-  `EcrWebServiceTerminal.sale`, as a last parameter defaulting to `[]`, so
-  existing calls compile unchanged.
+  `customField`; shown on the terminal's card-reading screen (under the
+  amount), on the receipt, or both, as the sale's `printAt` says. New response
+  code 30 (format error). On `EcrTerminal.sale`, `EcrOpenedSession.sale`, and
+  `EcrWebServiceTerminal.sale`, defaulting to `[]`, so existing calls compile
+  unchanged.
+- **`sale` accepts optional `printAt: EcrPrintAt? = nil`**, right after
+  `customFields`: one setting for all the sale's custom fields.
+  `.cardScreen` (1, under the amount on the card-reading screen only),
+  `.receipt` (2, receipt only), `.both` (3). `nil` sends no `printAt` and the
+  terminal shows the fields on the card-reading screen only. Ignored when there
+  are no fields.
 - **`EcrCustomField`** (`label`, `value`) with `maxFields` (10),
   `maxLabelLength` (50), and `maxValueLength` (250), counted in UTF‑16 code
-  units. Labels are trimmed, non-empty, and unique; neither label nor value may
+  units.
+- Labels are trimmed and non-empty, and may repeat; neither label nor value may
   contain `&`, `=`, or a control character. Invalid fields throw
   `EcrInvalidArgument` and nothing is sent (Web Service: `.failed(.malformed)`,
   as for an invalid reference).
-- Wire: a compact JSON object in a top-level string, keys in the order given,
-  so the existing signature covers it. Left out when the list is empty. Sale
-  only; void, refund, and every other request never carry it.
+- Wire: a compact JSON object in a top-level string, `printAt` (an integer,
+  only when set) first, then `fields` in the order given, each exactly
+  `label` and `value` —
+  `{"printAt":3,"fields":[{"label":"Table","value":"12"},{"label":"Branch","value":"Muscat"}]}`
+  — so the existing signature covers it. The same over every link, Web
+  Service included. Left out when the list is empty, even with a `printAt`.
+  Sale only; void, refund, and every other request never carry it. A
+  terminal answers `30` for a malformed value: more than 10 fields, an
+  unknown key, a bad label or value, or a `printAt` that is not an integer
+  1–3.
 - **Result screen timeout.** `sale`, `void`, `refund`, and `settlement` accept
   optional `receiptTimeout: Int? = nil`: whole seconds, 1 to 60, that the
   terminal keeps the result screen up (approved or declined receipt, or the

@@ -111,7 +111,18 @@ let result = try session.sale(amount: EcrDecimal.parse("1.234")!, merchantRefere
 
 Read `result` with the `switch` in [Read the result](#read-the-result).
 
-To print lines of your own on the receipt, such as a table number, pass `customFields`. The terminal prints them as `Label: Value`, in array order, just above the MERCHANT COPY / CUSTOMER COPY label, on both copies and on reprints. Two fields share a line when they fit on it together; otherwise a field has a line of its own, and long text wraps. Up to `EcrCustomField.maxFields` (10) fields, labels 1 to 50 characters (unique), values up to 250. Neither may contain `&`, `=` or a line break; a field that breaks a rule throws before anything is sent. Sale only, over Wi-Fi, USB cable and Web Service. A declined receipt does not print them.
+To show lines of your own, such as a table number, pass `customFields`. The terminal shows each as `Label: Value`, in array order, all where the sale's `printAt` says:
+
+| `printAt` | Wire | Shown |
+|---|---|---|
+| `nil` (default) | left out | as `.cardScreen` |
+| `.cardScreen` | `1` | under the amount on the card-reading screen only, so the cashier and customer can check it before paying |
+| `.receipt` | `2` | on the receipt only |
+| `.both` | `3` | on the card-reading screen and on the receipt |
+
+On the receipt they print just above the MERCHANT COPY / CUSTOMER COPY label, on both copies and on reprints; two fields share a line when they fit on it together, otherwise a field has a line of its own, and long text wraps. A declined receipt does not print them. On the card-reading screen long values wrap and a long list scrolls. Up to `EcrCustomField.maxFields` (10) fields, labels 1 to 50 characters (they may repeat), values up to 250. Neither may contain `&`, `=` or a line break; a field that breaks a rule throws before anything is sent. Sale only, over Wi-Fi, USB cable and Web Service.
+
+They travel as `customField`, a string holding a JSON object, `printAt` only when set, then the fields in the order given: `"{\"printAt\":3,\"fields\":[{\"label\":\"Table\",\"value\":\"12\"},{\"label\":\"Waiter\",\"value\":\"Ali\"}]}"`. Without fields nothing is sent, `printAt` included. A terminal that refuses it answers `30`.
 
 ```swift
 let result = try session.sale(
@@ -120,7 +131,8 @@ let result = try session.sale(
     customFields: [
         EcrCustomField(label: "Table", value: "12"),
         EcrCustomField(label: "Waiter", value: "Ali"),
-    ]
+    ],
+    printAt: .both
 )
 ```
 

@@ -93,8 +93,10 @@ public final class EcrTerminal {
         )
     }
 
-    /// `customFields` are printed on the receipt in the order given; see
-    /// `EcrCustomField` for the limits. Invalid fields throw
+    /// `customFields` are shown in the order given, all where `printAt` says
+    /// (card-reading screen, receipt, or both; `nil` lets the terminal use its
+    /// default, the card-reading screen); see `EcrCustomField` for the limits.
+    /// `printAt` is sent only with fields. Invalid fields throw
     /// `EcrInvalidArgument` and nothing is sent.
     /// `receiptTimeout` is how many seconds the terminal keeps the result
     /// screen up, `EcrReceiptTimeout.minSeconds...maxSeconds`; `nil` keeps its
@@ -103,6 +105,7 @@ public final class EcrTerminal {
         amount: Decimal,
         merchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         try perform(
@@ -110,6 +113,7 @@ public final class EcrTerminal {
             amount: amount,
             merchantReference: merchantReference,
             customFields: customFields,
+            printAt: printAt,
             receiptTimeout: receiptTimeout
         )
     }
@@ -182,6 +186,7 @@ public final class EcrTerminal {
         originalDate: String = "",
         merchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         precondition(type.movesMoney, "\(type.displayName) is run with inquire()")
@@ -194,6 +199,7 @@ public final class EcrTerminal {
             originalDate: originalDate,
             merchantReference: merchantReference,
             customFields: customFields,
+            printAt: printAt,
             receiptTimeout: receiptTimeout
         )
 
@@ -390,6 +396,7 @@ public final class EcrTerminal {
         originalReference: String = "",
         merchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) throws -> EcrMessage {
         let message = try EcrMessage.build(
@@ -403,6 +410,7 @@ public final class EcrTerminal {
             originalReference: originalReference,
             merchantReference: merchantReference,
             customFields: customFields,
+            printAt: printAt,
             receiptTimeout: receiptTimeout
         )
 

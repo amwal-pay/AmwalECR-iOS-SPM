@@ -34,14 +34,17 @@ public final class EcrOpenedSession {
         local?.probeReachability()
     }
 
-    /// `customFields` are printed on the receipt in the order given; see
-    /// `EcrCustomField` for the limits. `receiptTimeout` is how many seconds
+    /// `customFields` are shown in the order given, all where `printAt` says
+    /// (card-reading screen, receipt, or both; `nil` lets the terminal use its
+    /// default, the card-reading screen); see `EcrCustomField` for the limits.
+    /// `printAt` is sent only with fields. `receiptTimeout` is how many seconds
     /// the terminal keeps the result screen up, 1 to 60; `nil` keeps its
     /// default (see `EcrReceiptTimeout`).
     public func sale(
         amount: Decimal,
         merchantReference: String = "",
         customFields: [EcrCustomField] = [],
+        printAt: EcrPrintAt? = nil,
         receiptTimeout: Int? = nil
     ) throws -> EcrResult {
         if let local {
@@ -49,6 +52,7 @@ public final class EcrOpenedSession {
                 amount: amount,
                 merchantReference: merchantReference,
                 customFields: customFields,
+                printAt: printAt,
                 receiptTimeout: receiptTimeout
             )
         }
@@ -57,6 +61,7 @@ public final class EcrOpenedSession {
                 amount: amount,
                 merchantReference: merchantReference,
                 customFields: customFields,
+                printAt: printAt,
                 receiptTimeout: receiptTimeout
             )
         }
