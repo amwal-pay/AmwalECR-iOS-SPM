@@ -207,11 +207,15 @@ final class SignedExchangeTests: XCTestCase {
             customFields: [
                 EcrCustomField(label: "Table", value: "12"),
                 EcrCustomField(label: "Waiter", value: "Ali"),
-            ]
+            ],
+            printAt: .both
         )
 
         let sent = try XCTUnwrap(server.requests.first)
-        XCTAssertEqual(#"{"Table":"12","Waiter":"Ali"}"#, sent["customField"] as? String)
+        XCTAssertEqual(
+            #"{"printAt":3,"fields":[{"label":"Table","value":"12"},{"label":"Waiter","value":"Ali"}]}"#,
+            sent["customField"] as? String
+        )
         XCTAssertTrue(verifies(sent), "the signature must cover customField")
         guard case .approved = result else { return XCTFail("expected approved, got \(result)") }
     }
